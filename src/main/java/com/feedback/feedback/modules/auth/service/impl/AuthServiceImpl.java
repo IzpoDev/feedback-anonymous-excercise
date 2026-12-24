@@ -1,6 +1,7 @@
 package com.feedback.feedback.modules.auth.service.impl;
 
 
+import com.feedback.feedback.common.cache.CacheEvictionService;
 import com.feedback.feedback.common.exception.BusinessLogicException;
 import com.feedback.feedback.common.exception.EntityNotFoundException;
 import com.feedback.feedback.common.mapper.UserMapper;
@@ -25,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.env.Environment;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 //import org.springframework.mail.javamail.JavaMailSender;
 //import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -61,6 +63,8 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final Environment environment;
     private final DataSource dataSource;
+    private final CacheEvictionService cacheEvictionService;
+    private final RedisConnectionFactory redisConnectionFactory;
 
     @Override
     public LoginResponseDto login(LoginRequestDto loginRequestDto) {
@@ -154,6 +158,7 @@ public class AuthServiceImpl implements AuthService {
         );
         user.setPassword(passwordEncoder.encode(forgotPasswordRequestDto.getPassword()));
         userRepository.save(user);
+        cacheEvictionService.evictUserDetails(user.getUsername());
         token.setUsed(Boolean.TRUE);
         tokenPasswordResetRepository.save(token);
         return "El usuario " + user.getUsername() + " restablecio su contraseña con exito";
@@ -165,6 +170,7 @@ public class AuthServiceImpl implements AuthService {
         response.email_status = getEmailStatus();
         response.jwt_status = getJwtStatus();
         response.db_status = getDatabaseStatus();
+        response.redis_status = getRedisStatus();
         return response;
     }
 
@@ -192,6 +198,15 @@ public class AuthServiceImpl implements AuthService {
         try (var connection = dataSource.getConnection()) {
             return connection.isValid(2) ? "OK" : "INVALID_CONNECTION";
         } catch (SQLException ex) {
+            return "CONNECTION_ERROR";
+        }
+    }
+
+    private String getRedisStatus() {
+        try (var connection = redisConnectionFactory.getConnection()) {
+            String pong = connection.ping();
+            return "PONG".equalsIgnoreCase(pong) ? "OK" : "UNEXPECTED_RESPONSE";
+        } catch (Exception ex) {
             return "CONNECTION_ERROR";
         }
     }

@@ -47,6 +47,12 @@ public class JwtFilter extends OncePerRequestFilter {
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails = userCustomerDetailService.loadUserByUsername(username);
 
+                    if (!userDetails.isEnabled()) {
+                        log.warn("Intento de acceso con cuenta desactivada: {}", username);
+                        handleJwtException(response, "Usuario inactivo o deshabilitado", HttpStatus.UNAUTHORIZED, request.getRequestURI());
+                        return;
+                    }
+
                     if (jwtUtil.validateToken(token, userDetails)) {
                         UsernamePasswordAuthenticationToken authToken =
                                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

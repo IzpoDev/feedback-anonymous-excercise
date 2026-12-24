@@ -19,10 +19,31 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
   data:
     redis:
-      url : ${REDIS_URL:redis://localhost:6379}
+      client-type: jedis
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2s
+      connect-timeout: 2s
+      jedis:
+        pool:
+          enabled: true
+          max-active: 8
+          max-idle: 4
+          min-idle: 0
+          max-wait: 1s
+          time-between-eviction-runs: 60s
   jwt:
     secret: ${JWT_SECRET}
     expiration: ${JWT_EXPIRATION}
+
+app:
+  cache:
+    key-prefix: "feedback:${spring.profiles.active:local}:v1:"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,caches,metrics
 #Api para enviar correos de confirmacion etc.
 resend:
   api:

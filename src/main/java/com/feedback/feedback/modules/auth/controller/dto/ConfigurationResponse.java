@@ -5,4 +5,5 @@ public class ConfigurationResponse {
     public String email_status;
     public String db_status;
     public String jwt_status;
+    public String redis_status;
 }

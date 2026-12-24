@@ -10,9 +10,10 @@ import java.util.List;
 @Getter
 @Setter
 @AllArgsConstructor
-@NoArgsConstructor //Vital para que jackson pueda crear el json
+@NoArgsConstructor // Vital para que Jackson pueda deserializar el JSON
 public class UserCacheDto {
     private String username;
     private String password;
+    private Boolean active;
     private List<String> authorities;
 }
